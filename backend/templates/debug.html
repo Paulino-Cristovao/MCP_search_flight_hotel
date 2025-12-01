@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Debug Test</title>
+</head>
+
+<body>
+    <h1>SSE Debug Test</h1>
+    <div id="log"></div>
+    <div id="report"></div>
+
+    <script>
+        const eventSource = new EventSource('/research', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                origin: "Paris",
+                destinations: ["Porto"],
+                departureDate: "2025-12-31",
+                returnDate: "2026-01-08",
+                travelers: 1
+            })
+        });
+
+        // This won't work with EventSource (POST not supported)
+        // Let's use fetch instead
+        fetch('/research', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                origin: "Paris",
+                destinations: ["Porto"],
+                departureDate: "2025-12-31",
+                returnDate: "2026-01-08",
+                travelers: 1
+            })
+        }).then(response => {
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+
+            function read() {
+                reader.read().then(({ done, value }) => {
+                    if (done) return;
+
+                    const chunk = decoder.decode(value);
+                    console.log('RAW CHUNK:', chunk);
+                    document.getElementById('log').innerHTML += '<pre>' + chunk.replace(/</g, '&lt;') + '</pre><hr>';
+
+                    const lines = chunk.split('\n');
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const data = JSON.parse(line.slice(6));
+                            console.log('PARSED EVENT:', data);
+
+                            if (data.type === 'report') {
+                                console.log('REPORT CONTENT (raw):', data.content);
+                                const report = JSON.parse(data.content);
+                                console.log('REPORT PARSED:', report);
+                                document.getElementById('report').innerHTML = '<h2>Report Received!</h2><pre>' + JSON.stringify(report, null, 2) + '</pre>';
+                            }
+                        }
+                    }
+
+                    read();
+                });
+            }
+
+            read();
+        });
+    </script>
+</body>
+
+</html>

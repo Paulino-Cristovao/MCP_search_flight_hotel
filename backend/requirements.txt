@@ -1,0 +1,12 @@
+fastapi
+uv icorn[standard]
+langgraph
+langchain-openai
+langchain-core
+langchain-community
+python-dotenv
+pydantic
+sse-starlette
+firecrawl-py
+jinja2
+MarkupSafe
